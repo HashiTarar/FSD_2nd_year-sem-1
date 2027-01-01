@@ -1,0 +1,27 @@
+name: Copy FSD snapshot
+on:
+  push:
+    branches: [copy-fsd-6ee12cc]
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 46ae5d3964fdcbd577a448d02f42ab7cbad99185
+      - name: Copy tracked files without running project code
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c http.https://github.com/.extraheader= fetch --no-tags --depth=1 https://github.com/HashiTarar/FSDCSE21BACKEND.git 6ee12cc3182b0e6a6e64a1e864064dd7eecf9d3e
+          git read-tree 6ee12cc3182b0e6a6e64a1e864064dd7eecf9d3e
+          git update-index --add --cacheinfo 100644,72b20142826b2ecda72d50f2f63bcd1d13d59b77,README.original.md
+          tree=$(git write-tree)
+          test "$(git diff-tree --no-commit-id -r --name-only 6ee12cc3182b0e6a6e64a1e864064dd7eecf9d3e^{tree} "$tree")" = README.original.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" -p 46ae5d3964fdcbd577a448d02f42ab7cbad99185 -m "Copy FSDCSE21BACKEND snapshot 6ee12cc and retain original README")
+          git push origin "$commit:refs/heads/fsd-snapshot-6ee12cc"
